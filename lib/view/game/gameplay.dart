@@ -17,7 +17,7 @@ class Gameplay extends StatelessWidget {
         itemBuilder: (context, index) {
           final lines = [1, 3, 7, 5];
           return InkWell(
-            onTap: () => viewmodel.play(index),
+            onTap: () => viewmodel.player == 'X' ? viewmodel.play(index) : null,
             child: Container(
               decoration: BoxDecoration(
                 border: lines.contains(index)

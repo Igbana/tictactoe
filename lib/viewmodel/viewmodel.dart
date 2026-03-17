@@ -1,9 +1,18 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_gemini/flutter_gemini.dart';
 import 'package:tictactoe/model/message.dart';
 import 'package:tictactoe/model/user.dart';
 import 'package:tictactoe/viewmodel/enums.dart';
+
+String prompt(int maxTicks) =>
+    """This is a game of tictactoe. You are playing as 'O'.
+In order for the game not to end in a deadlock, the oldest play will be deleted, 
+allowing only $maxTicks maximum ticks on the board. Return just the index you play.
+""";
 
 class Viewmodel extends ChangeNotifier {
   Viewmodel() {
@@ -13,7 +22,7 @@ class Viewmodel extends ChangeNotifier {
 
   final _game = List.generate(9, (_) => '');
   User? _user = User(username: "Igbana");
-  User _opponent = User(username: "AI");
+  final _opponent = User(username: "AI");
   Flags _flags = .idle;
   Player _player = .X;
   final usernameController = TextEditingController();
@@ -31,9 +40,17 @@ class Viewmodel extends ChangeNotifier {
   String get player => _player.name;
   List<String> get game => _game;
   List<Message> get messages => _messages;
+  final _gameHistory = [];
 
   void _resetFlags() => _flags = .idle;
-  void _nextPlayer() => _player = _player == .X ? .O : .X;
+  void _nextPlayer() {
+    if (_player == .X) {
+      _player = .O;
+      geminiGame();
+    } else {
+      _player = .X;
+    }
+  }
 
   void play(int index) {
     if (_game[index].isEmpty) {
@@ -43,6 +60,10 @@ class Viewmodel extends ChangeNotifier {
         _game[_playArray.removeAt(0)] = '';
       }
       if (_playArray.length == maxTicks) indexToDelete = _playArray[0];
+      _gameHistory.add(_game);
+      if (kDebugMode) {
+        print(_gameHistory);
+      }
       notifyListeners();
       _nextPlayer();
     }
@@ -81,7 +102,18 @@ class Viewmodel extends ChangeNotifier {
   }
 
   void geminiGame() {
-    
+    Gemini.instance
+        .chat(
+          List.generate(
+            _gameHistory.length,
+            (index) => Content(
+              parts: [Part.text(jsonEncode(_gameHistory[index]))],
+              role: index % 2 == 0 ? 'user' : 'model',
+            ),
+          ),
+          systemPrompt: prompt(maxTicks),
+        )
+        .then((value) => play(int.parse(value?.output ?? '')));
   }
 
   void geminiRespond() {
