@@ -20,11 +20,18 @@ class MessageWidget extends StatelessWidget {
         child: Container(
           padding: .all(16),
           decoration: BoxDecoration(
-            color: Colors.blue[200],
+            color: message.sender == viewmodel.user
+                ? Colors.blue[200]
+                : Colors.blue[600],
             borderRadius: .only(
               topLeft: .circular(radius),
               topRight: .circular(radius),
-              bottomLeft: .circular(radius),
+              bottomLeft: message.sender == viewmodel.user
+                  ? .circular(radius)
+                  : Radius.zero,
+              bottomRight: message.sender != viewmodel.user
+                  ? .circular(radius)
+                  : Radius.zero,
             ),
           ),
           child: IntrinsicWidth(

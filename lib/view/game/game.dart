@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:tictactoe/gamestate.dart';
 import 'package:tictactoe/view/game/chat.dart';
 import 'package:tictactoe/view/game/gameplay.dart';
 
